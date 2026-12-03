@@ -6,11 +6,11 @@ import com.ltm.model.Account;
  * Author: diya
  */
 
-public class JdbcAccountRepository {
+public class SQLAccountRepository {
 
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(JdbcAccountRepository.class);
 
-    public JdbcAccountRepository() {
+    public SQLAccountRepository() {
         logger.info("JdbcAccountRepository initialized");
     }
 
