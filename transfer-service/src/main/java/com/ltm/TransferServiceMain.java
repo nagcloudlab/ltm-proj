@@ -1,5 +1,7 @@
 package com.ltm;
 
+import com.ltm.factory.AccountRepositoryFactory;
+import com.ltm.repository.AccountRepository;
 import com.ltm.service.UpiTransferService;
 
 public class TransferServiceMain {
@@ -14,7 +16,8 @@ public class TransferServiceMain {
         // Init phase
         //---------------------------------------------
         logger.info("-".repeat(50));
-        UpiTransferService transferService = new UpiTransferService();
+        AccountRepository sqlAccountRepository = AccountRepositoryFactory.getAccountRepository("SQL");
+        UpiTransferService transferService = new UpiTransferService(sqlAccountRepository); // DI
         logger.info("-".repeat(50));
         //---------------------------------------------
         // Use phase
