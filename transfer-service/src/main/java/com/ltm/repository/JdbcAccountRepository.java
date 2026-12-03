@@ -1,0 +1,25 @@
+package com.ltm.repository;
+
+import com.ltm.model.Account;
+
+/**
+ * Author: diya
+ */
+
+public class JdbcAccountRepository {
+
+    private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(JdbcAccountRepository.class);
+
+    public JdbcAccountRepository() {
+        logger.info("JdbcAccountRepository initialized");
+    }
+
+    public Account findByAccountNumber(String accountNumber) {
+        logger.info("Finding account by account number: " + accountNumber);
+        return new Account(accountNumber, 1000.0);
+    }
+
+    public void update(Account account) {
+        logger.info("Updating account: " + account.getAccountNumber() + " with balance: " + account.getBalance());
+    }
+}
