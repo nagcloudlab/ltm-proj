@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Transfer Service</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<main class="card">
+    <h1>Transfer Money</h1>
+    <p class="muted">Move funds between two accounts.</p>
+
+    <form th:action="@{/transfer}" th:object="${transferForm}" method="post" novalidate>
+        <label for="fromAccountNumber">From account</label>
+        <input id="fromAccountNumber" type="text" th:field="*{fromAccountNumber}" placeholder="e.g. 123"
+               th:classappend="${#fields.hasErrors('fromAccountNumber')} ? 'invalid'">
+        <p class="error" th:if="${#fields.hasErrors('fromAccountNumber')}" th:errors="*{fromAccountNumber}"></p>
+
+        <label for="toAccountNumber">To account</label>
+        <input id="toAccountNumber" type="text" th:field="*{toAccountNumber}" placeholder="e.g. 456"
+               th:classappend="${#fields.hasErrors('toAccountNumber')} ? 'invalid'">
+        <p class="error" th:if="${#fields.hasErrors('toAccountNumber')}" th:errors="*{toAccountNumber}"></p>
+
+        <label for="amount">Amount</label>
+        <input id="amount" type="number" step="1" min="1" th:field="*{amount}" placeholder="e.g. 100"
+               th:classappend="${#fields.hasErrors('amount')} ? 'invalid'">
+        <p class="error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></p>
+
+        <button type="submit">Transfer</button>
+    </form>
+</main>
+</body>
+</html>

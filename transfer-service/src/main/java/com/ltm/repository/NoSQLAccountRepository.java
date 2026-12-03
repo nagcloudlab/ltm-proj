@@ -1,11 +1,13 @@
 package com.ltm.repository;
 import com.ltm.repository.AccountRepository;
 import com.ltm.model.Account;
+import org.springframework.stereotype.Repository;
 
 /**
  * Author: diya
  */
 
+@Repository("noSqlAccountRepository")
 public class NoSQLAccountRepository implements AccountRepository {
 
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(NoSQLAccountRepository.class);

@@ -1,0 +1,66 @@
+
+
+    Design Issues
+    ----------------
+
+    -> UpiTransferService is tightly coupled with SQLAccountRepository
+        => can't extend or replace SQLAccountRepository easily
+    -> unit-testing becomes difficult due to tight coupling with SQLAccountRepository
+        => dev & bug-fixing becomes harder
+
+    Performance Issues
+    -------------------
+
+    -> on each transfer, a new SQLAccountRepository instance is created
+
+        => user-experience may be impacted 
+        => resource consumption may increase
+
+    
+    why these issues occur
+    ----------------------
+
+    => dependent itself managing it's own dependency (SQLAccountRepository)
+
+    Solution to design issues:
+    ---------------------------
+
+    => Dont create the dependency (SQLAccountRepository) inside the class
+       instead, get it from outside factory
+    
+
+    Solution to performance issues:
+    -----------------------------
+
+    => Don't create & Don't get from factory directly
+       instead, inject the repository instance from outside (e.g., via constructor)
+
+       i.e Inversion of Control (IoC) principle should be applied here
+
+       how to apply IoC here:
+
+       -> dependency injection ( DI )
+
+            -> constructor injection ( required dependency )
+            -> setter injection ( optional dependency )
+
+
+    --------------------------------------
+    Design Principles aka SOLID Principles
+    -------------------------------------
+
+    S -> Single Responsibility Principle 
+    O -> Open for extension , Closed for modification principle
+    L -> Liskov Substitution Principle
+    I -> Interface Segregation Principle
+    D -> Dependency Inversion Principle
+
+    
+
+    create table accounts(
+        account_number varchar(12),
+        account_balance int
+    );    
+
+    insert into accounts values('123',1000.00);
+    insert into accounts values('456',2000.00);

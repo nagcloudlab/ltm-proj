@@ -1,0 +1,33 @@
+* { box-sizing: border-box; }
+body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f3f4f6; color: #111827;
+}
+.card {
+    width: 100%; max-width: 460px; background: #fff; padding: 2rem;
+    border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.08);
+}
+h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+.muted { color: #6b7280; margin: 0 0 1.5rem; }
+label { display: block; font-weight: 600; margin: 1rem 0 .35rem; font-size: .9rem; }
+input {
+    width: 100%; padding: .6rem .75rem; font-size: 1rem;
+    border: 1px solid #d1d5db; border-radius: 8px;
+}
+input:focus { outline: 2px solid #2563eb; border-color: transparent; }
+input.invalid { border-color: #dc2626; }
+.error { color: #dc2626; font-size: .85rem; margin: .3rem 0 0; }
+button, .button {
+    display: inline-block; margin-top: 1.5rem; padding: .7rem 1.25rem; width: 100%; text-align: center;
+    background: #2563eb; color: #fff; border: 0; border-radius: 8px;
+    font-size: 1rem; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+button:hover, .button:hover { background: #1d4ed8; }
+.ok { color: #16a34a; margin-bottom: 1rem; }
+.fail { color: #dc2626; margin-bottom: 1rem; }
+.error-box { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: .75rem; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { text-align: left; padding: .5rem 0; border-bottom: 1px solid #f3f4f6; font-size: .95rem; }
+th { color: #6b7280; font-weight: 500; width: 45%; }
+td { word-break: break-all; }
