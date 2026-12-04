@@ -1,1 +1,4 @@
 *.class
+
+# Shared H2 database used by transfer-service and accounts-service (dev profile)
+.data/

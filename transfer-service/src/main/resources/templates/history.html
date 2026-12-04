@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('History')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav(${activePage})}"></header>
+
+<main class="container">
+    <h1>Transfer history</h1>
+
+    <div class="alert success" th:if="${success}" th:text="${success}" role="status">Transferred 250.00</div>
+
+    <form class="filter" th:action="@{/history}" method="get">
+        <label for="account">Account</label>
+        <input id="account" name="account" type="text" maxlength="12" th:value="${account}" placeholder="all accounts">
+        <button type="submit" class="btn">Filter</button>
+        <a class="btn" th:if="${account}" th:href="@{/history}">Clear</a>
+    </form>
+
+    <table th:unless="${page.empty}">
+        <thead>
+        <tr><th>When</th><th>Transaction id</th><th>From</th><th>To</th><th class="num">Amount</th><th>Status</th><th>Reason</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="t : ${page.content}" th:classappend="${t.transactionId == highlight} ? 'new'">
+            <td th:text="${#temporals.format(t.createdAt.atZone(zone), 'dd MMM yyyy, HH:mm:ss')}">04 Dec 2026</td>
+            <td><code th:text="${t.transactionId}">33e2f32b-…</code></td>
+            <td th:text="${t.fromAccount}">123</td>
+            <td th:text="${t.toAccount}">456</td>
+            <td class="num" th:text="${#numbers.formatDecimal(t.amount, 1, 'COMMA', 2, 'POINT')}">250.00</td>
+            <td><span class="badge" th:classappend="${#strings.toLowerCase(t.status)}" th:text="${t.status}">COMPLETED</span></td>
+            <td class="muted" th:text="${t.failureReason}"></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p class="muted" th:if="${page.empty}">
+        No transfers<span th:if="${account}" th:text="' for account ' + ${account}"></span> yet.
+        <a th:href="@{/transfer}">Make one</a>.
+    </p>
+
+    <nav class="pager" th:if="${page.totalPages > 1}">
+        <a class="btn" th:if="${page.hasPrevious()}"
+           th:href="@{/history(account=${account}, page=${page.number - 1})}">← Newer</a>
+        <span class="muted" th:text="'Page ' + ${page.number + 1} + ' of ' + ${page.totalPages}">Page 1 of 2</span>
+        <a class="btn" th:if="${page.hasNext()}"
+           th:href="@{/history(account=${account}, page=${page.number + 1})}">Older →</a>
+    </nav>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

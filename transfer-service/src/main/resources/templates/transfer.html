@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Transfer')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav(${activePage})}"></header>
+
+<main class="container narrow">
+    <h1>New transfer</h1>
+
+    <form th:action="@{/transfer}" th:object="${transferForm}" method="post" novalidate>
+
+        <div class="alert error" th:if="${#fields.hasGlobalErrors()}" role="alert">
+            <p th:each="e : ${#fields.globalErrors()}" th:text="${e}">Account 999 not found</p>
+        </div>
+
+        <label for="fromAccount">From account</label>
+        <input id="fromAccount" type="text" th:field="*{fromAccount}" list="account-list"
+               maxlength="12" autocomplete="off" th:errorclass="invalid">
+        <p class="field-error" th:if="${#fields.hasErrors('fromAccount')}" th:errors="*{fromAccount}">required</p>
+
+        <label for="toAccount">To account</label>
+        <input id="toAccount" type="text" th:field="*{toAccount}" list="account-list"
+               maxlength="12" autocomplete="off" th:errorclass="invalid">
+        <p class="field-error" th:if="${#fields.hasErrors('toAccount')}" th:errors="*{toAccount}">required</p>
+
+        <label for="amount">Amount</label>
+        <input id="amount" type="number" step="0.01" min="0.01" th:field="*{amount}" th:errorclass="invalid">
+        <p class="field-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}">must be positive</p>
+
+        <datalist id="account-list">
+            <option th:each="a : ${accounts}" th:value="${a.accountNumber}"
+                    th:text="${'balance ' + #numbers.formatDecimal(a.balance, 1, 'COMMA', 2, 'POINT')}"></option>
+        </datalist>
+
+        <div class="actions">
+            <button type="submit" class="btn primary">Transfer</button>
+            <a class="btn" th:href="@{/}">Cancel</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

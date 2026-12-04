@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 5s        # how often Prometheus pulls metrics
+  evaluation_interval: 5s
+
+scrape_configs:
+  # JVM + application metrics from Spring Boot Actuator (Micrometer)
+  - job_name: transfer-service
+    metrics_path: /actuator/prometheus
+    # Ask for the classic Prometheus text format, which Spring Boot serves
+    # (without this, Prometheus 3 gets HTTP 406 from the endpoint).
+    scrape_protocols: [PrometheusText0.0.4]
+    static_configs:
+      - targets: ["host.docker.internal:8080"]   # the app on your machine
+        labels:
+          env: local
+
+  - job_name: accounts-service
+    metrics_path: /actuator/prometheus
+    scrape_protocols: [PrometheusText0.0.4]
+    static_configs:
+      - targets: ["host.docker.internal:8081"]
+        labels:
+          env: local

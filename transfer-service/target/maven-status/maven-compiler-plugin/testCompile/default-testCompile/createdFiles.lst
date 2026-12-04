@@ -1,0 +1,6 @@
+com/example/TransferApiTests.class
+com/example/RbiLimitsTests.class
+com/example/HealthProbeTests.class
+com/example/TransferServiceApplicationTests.class
+com/example/TransferPageTests.class
+com/example/FakeAccountsClient.class

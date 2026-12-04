@@ -1,34 +1,50 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Transfer Service</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-</head>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
 <body>
-<main class="card">
-    <h1>Transfer Money</h1>
-    <p class="muted">Move funds between two accounts.</p>
+<header th:replace="~{fragments/layout :: nav(${activePage})}"></header>
 
-    <form th:action="@{/transfer}" th:object="${transferForm}" method="post" novalidate>
-        <label for="fromAccountNumber">From account</label>
-        <input id="fromAccountNumber" type="text" th:field="*{fromAccountNumber}" placeholder="e.g. 123"
-               th:classappend="${#fields.hasErrors('fromAccountNumber')} ? 'invalid'">
-        <p class="error" th:if="${#fields.hasErrors('fromAccountNumber')}" th:errors="*{fromAccountNumber}"></p>
+<main class="container">
+    <section class="hero">
+        <h1>Move money between accounts</h1>
+        <p class="muted">Send a transfer, then check it in the history.</p>
+        <div class="actions">
+            <a class="btn primary" th:href="@{/transfer}">New transfer</a>
+            <a class="btn" th:href="@{/history}">View history</a>
+        </div>
+    </section>
 
-        <label for="toAccountNumber">To account</label>
-        <input id="toAccountNumber" type="text" th:field="*{toAccountNumber}" placeholder="e.g. 456"
-               th:classappend="${#fields.hasErrors('toAccountNumber')} ? 'invalid'">
-        <p class="error" th:if="${#fields.hasErrors('toAccountNumber')}" th:errors="*{toAccountNumber}"></p>
+    <section>
+        <h2>Accounts</h2>
+        <div class="cards">
+            <div class="card" th:each="a : ${accounts}">
+                <div class="label">Account</div>
+                <div class="value" th:text="${a.accountNumber}">123</div>
+                <div class="label">Balance</div>
+                <div class="money" th:text="${#numbers.formatDecimal(a.balance, 1, 'COMMA', 2, 'POINT')}">1,000.00</div>
+                <a class="link" th:href="@{/history(account=${a.accountNumber})}">History →</a>
+            </div>
+        </div>
+        <p class="muted" th:if="${#lists.isEmpty(accounts)}">No accounts yet.</p>
+    </section>
 
-        <label for="amount">Amount</label>
-        <input id="amount" type="number" step="1" min="1" th:field="*{amount}" placeholder="e.g. 100"
-               th:classappend="${#fields.hasErrors('amount')} ? 'invalid'">
-        <p class="error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></p>
-
-        <button type="submit">Transfer</button>
-    </form>
+    <section>
+        <h2>Recent transfers</h2>
+        <table th:unless="${#lists.isEmpty(recent)}">
+            <thead><tr><th>When</th><th>From</th><th>To</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${recent}">
+                <td th:text="${#temporals.format(t.createdAt.atZone(zone), 'dd MMM yyyy, HH:mm:ss')}">04 Dec 2026, 11:48</td>
+                <td th:text="${t.fromAccount}">123</td>
+                <td th:text="${t.toAccount}">456</td>
+                <td class="num" th:text="${#numbers.formatDecimal(t.amount, 1, 'COMMA', 2, 'POINT')}">250.00</td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="muted" th:if="${#lists.isEmpty(recent)}">No transfers yet.</p>
+    </section>
 </main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

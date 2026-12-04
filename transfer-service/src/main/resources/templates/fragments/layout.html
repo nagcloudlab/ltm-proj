@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Transfer Service'">Transfer Service</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header th:fragment="nav(active)" class="topbar">
+    <a class="brand" th:href="@{/}">Transfer Service</a>
+    <nav>
+        <a th:href="@{/}" th:classappend="${active == 'home'} ? 'active'">Home</a>
+        <a th:href="@{/transfer}" th:classappend="${active == 'transfer'} ? 'active'">Transfer</a>
+        <a th:href="@{/history}" th:classappend="${active == 'history'} ? 'active'">History</a>
+    </nav>
+</header>
+
+<footer th:fragment="footer" class="footer">
+    transfer-service · JSON API at <code>/api/v1</code>
+</footer>
+
+</body>
+</html>

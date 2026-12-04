@@ -1,0 +1,56 @@
+// Grafana Alloy: tails both services' JSON log files and pushes them to Loki.
+//
+//   transfer-service/logs/*.log ─┐
+//                                ├─> parse JSON ─> labels + metadata ─> Loki
+//   accounts-service/logs/*.log ─┘
+
+local.file_match "services" {
+  path_targets = [
+    {"__path__" = "/logs/transfer-service/*.log", "service" = "transfer-service"},
+    {"__path__" = "/logs/accounts-service/*.log", "service" = "accounts-service"},
+  ]
+}
+
+loki.source.file "services" {
+  targets    = local.file_match.services.targets
+  forward_to = [loki.process.services.receiver]
+}
+
+loki.process "services" {
+  // Lines are ECS JSON written by Spring Boot (logging.structured.format.file=ecs).
+  stage.json {
+    expressions = {
+      level      = "log.level",
+      logger     = "log.logger",
+      timestamp  = "\"@timestamp\"",
+      trace_id   = "traceId",
+      span_id    = "spanId",
+      request_id = "requestId",
+    }
+  }
+
+  // Few distinct values -> labels (cheap to filter on): {service, level}
+  stage.labels {
+    values = { level = "" }
+  }
+
+  // Many distinct values -> structured metadata, not labels (keeps Loki fast):
+  // filter with  {service="transfer-service"} | trace_id="..."
+  stage.structured_metadata {
+    values = { trace_id = "", span_id = "", request_id = "", logger = "" }
+  }
+
+  // Use the time the service logged, not the time Alloy read the line.
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

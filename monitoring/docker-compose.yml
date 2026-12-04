@@ -1,0 +1,93 @@
+# Monitoring for the ltm-proj services (transfer-service, accounts-service):
+#
+#   transfer-service (port 8080) and accounts-service (port 8081), running on
+#   your machine -> JVM + application metrics, and traces to Jaeger
+#        ^  scraped every 5 s
+#   prometheus     -> http://localhost:9091   (stores metrics, PromQL)
+#        ^  queried by
+#   grafana        -> http://localhost:3001   (admin / admin, dashboards ready)
+#   jaeger         -> http://localhost:16687  (distributed traces; apps send OTLP to localhost:4318)
+#   alloy          -> tails ../transfer-service/logs and ../accounts-service/logs (UI http://localhost:12346)
+#   loki           -> stores the logs; search them in Grafana (Explore -> Loki, or the Logs dashboard)
+#
+# Start:  docker compose up -d        (from this folder)
+# Stop:   docker compose down         (add -v to also delete stored metrics)
+#
+# Host ports 9091/3001 are used because 9090/3000 are often taken.
+
+name: transfer-monitoring
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle          # allows POST /-/reload after editing prometheus.yml
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach the app running on the host (Linux too)
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/transfer-service-app.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16687:16686"   # Jaeger UI
+      - "4318:4318"     # OTLP over HTTP: both services send spans here
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.3.2
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3101:3100"     # Loki API (Grafana talks to it inside the network)
+    volumes:
+      - loki-data:/loki
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data     # remembers how far each file was read
+      - /etc/alloy/config.alloy
+    ports:
+      - "12346:12345"   # Alloy UI: pipeline and per-file status
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ../transfer-service/logs:/logs/transfer-service:ro
+      - ../accounts-service/logs:/logs/accounts-service:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:
+  loki-data:
+  alloy-data:
