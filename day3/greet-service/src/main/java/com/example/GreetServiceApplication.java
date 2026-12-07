@@ -12,7 +12,7 @@ public class GreetServiceApplication {
 
 	@GetMapping("/greet-me/{name}")
 	public String greetMe(@PathVariable String name) {
-		return "Hello, " + name + "!";
+		return "Hi, " + name + "!";
 	}
 
 	public static void main(String[] args) {
