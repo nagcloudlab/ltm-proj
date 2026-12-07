@@ -7,11 +7,19 @@ pipeline {
 
     environment {
         // Path of this project inside the ltm-proj repo (Jenkins checks out the repo root)
-        APP_DIR = 'day3/greet-service'
+        APP_DIR   = 'day3/greet-service'
+        NEXUS_URL = 'http://localhost:8081'
     }
 
     stages {
-        stage('Compile') {
+
+        // =====================================================================
+        //  CI - Continuous Integration
+        //  Every commit is compiled, tested and packaged, so problems are
+        //  caught early. Output: a tested jar in target/.
+        // =====================================================================
+
+        stage('CI: Compile') {
             steps {
                 dir("${APP_DIR}") {
                     sh './mvnw -B clean compile'
@@ -19,7 +27,7 @@ pipeline {
             }
         }
 
-        stage('Test') {
+        stage('CI: Test') {
             steps {
                 dir("${APP_DIR}") {
                     sh './mvnw -B test'
@@ -32,7 +40,7 @@ pipeline {
             }
         }
 
-        stage('Package') {
+        stage('CI: Package') {
             steps {
                 dir("${APP_DIR}") {
                     // tests already ran in the Test stage
@@ -45,10 +53,31 @@ pipeline {
                 }
             }
         }
+
+        // =====================================================================
+        //  CD - Continuous Delivery
+        //  The tested jar is published to Nexus, the artifact repository.
+        //  Any environment (QA, staging, prod) can now take this exact,
+        //  versioned jar from Nexus and deploy it.
+        // =====================================================================
+
+        stage('CD: Publish to Nexus') {
+            steps {
+                dir("${APP_DIR}") {
+                    withCredentials([usernamePassword(credentialsId: 'nexus-creds',
+                                                      usernameVariable: 'NEXUS_USER',
+                                                      passwordVariable: 'NEXUS_PASS')]) {
+                        // 'deploy' = package + upload the executable jar and pom to Nexus
+                        // (tests already passed in 'CI: Test', so skip them here)
+                        sh './mvnw -B -s ci-settings.xml -Dnexus.url=$NEXUS_URL deploy -DskipTests'
+                    }
+                }
+            }
+        }
     }
 
     post {
-        success { echo 'Build succeeded: greet-service jar packaged.' }
+        success { echo "Done: greet-service jar is in Nexus -> ${NEXUS_URL}/#browse/browse:maven-snapshots" }
         failure { echo 'Build failed - check the stage logs above.' }
     }
 }
