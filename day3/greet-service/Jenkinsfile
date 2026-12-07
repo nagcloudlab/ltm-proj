@@ -9,6 +9,11 @@ pipeline {
         // Path of this project inside the ltm-proj repo (Jenkins checks out the repo root)
         APP_DIR   = 'day3/greet-service'
         NEXUS_URL = 'http://localhost:8081'
+
+        // Continuous deployment target (this machine).
+        // 8080 = Jenkins, 8081 = Nexus, so the app runs on 9090.
+        APP_PORT   = '9090'
+        DEPLOY_DIR = "${env.HOME}/deployments/greet-service"
     }
 
     stages {
@@ -74,10 +79,68 @@ pipeline {
                 }
             }
         }
+
+        // =====================================================================
+        //  CD - Continuous Deployment
+        //  No human approval: every green build is deployed automatically.
+        //  Here the "server" is this machine: stop the old app, start the new
+        //  jar, then smoke-test it. If the smoke test fails, the build fails.
+        // =====================================================================
+
+        stage('CD: Deploy (local)') {
+            environment {
+                // Jenkins kills processes started by a build when the build ends.
+                // This cookie tells it to leave our app running.
+                JENKINS_NODE_COOKIE = 'dontKillMe'
+            }
+            steps {
+                dir("${APP_DIR}") {
+                    sh '''
+                        mkdir -p "$DEPLOY_DIR"
+
+                        # 1. Stop the currently running version (if any)
+                        if [ -f "$DEPLOY_DIR/app.pid" ] && kill -0 "$(cat "$DEPLOY_DIR/app.pid")" 2>/dev/null; then
+                            echo "Stopping old version (pid $(cat "$DEPLOY_DIR/app.pid"))"
+                            kill "$(cat "$DEPLOY_DIR/app.pid")"
+                            sleep 5
+                        fi
+
+                        # 2. Copy the new jar out of the workspace
+                        #    (the next build's 'clean' would otherwise delete the running jar)
+                        cp target/greet-service-*.jar "$DEPLOY_DIR/greet-service.jar"
+
+                        # 3. Start the new version in the background
+                        nohup java -jar "$DEPLOY_DIR/greet-service.jar" --server.port=$APP_PORT \
+                            > "$DEPLOY_DIR/app.log" 2>&1 &
+                        echo $! > "$DEPLOY_DIR/app.pid"
+                        echo "Started new version (pid $(cat "$DEPLOY_DIR/app.pid")) on port $APP_PORT"
+                    '''
+                }
+            }
+        }
+
+        stage('CD: Smoke Test') {
+            steps {
+                sh '''
+                    # wait up to 60s for the app to answer
+                    for i in $(seq 1 30); do
+                        if curl -fs "http://localhost:$APP_PORT/greet-me/jenkins"; then
+                            echo ""
+                            echo "Smoke test passed"
+                            exit 0
+                        fi
+                        sleep 2
+                    done
+                    echo "Smoke test FAILED - last lines of the app log:"
+                    tail -50 "$DEPLOY_DIR/app.log"
+                    exit 1
+                '''
+            }
+        }
     }
 
     post {
-        success { echo "Done: greet-service jar is in Nexus -> ${NEXUS_URL}/#browse/browse:maven-snapshots" }
+        success { echo "Done: greet-service is in Nexus and running -> http://localhost:${APP_PORT}/greet-me/world" }
         failure { echo 'Build failed - check the stage logs above.' }
     }
 }
