@@ -1,0 +1,41 @@
+
+
+
+docker-file reference
+-----------------------
+
+INSTRUCTION <arguments>
+
+1. FROM <base-image> - specifies the base image for the Docker image
+2. WORKDIR <working-directory> - sets the working directory for subsequent instructions
+3. RUN <command> - build-time commands
+4. COPY <source> <destination> - copies files from the host to the container
+5. ADD <source> <destination> - adds files from the host to the container, similar to COPY but with additional features like extracting tar files
+6. ENV <key>=<value> - sets environment variables in the container
+7. EXPOSE <port> - document the port that the container will listen on at runtime
+8. LABEL <key>=<value> - adds metadata to the image in the form of key-value pairs
+9. MAINTAINER <name> - specifies the maintainer of the image
+10. SHELL <shell> - specifies the shell to use for subsequent RUN instructions
+11. STOPSIGNAL <signal> - sets the system call signal that will be sent to the container to exit
+12. VOLUME - to store stateful datta beyond container life
+13. USER <no-user>
+14. HEALTHCHECK <curl | cmd > on every interval
+15. CMD <command> - specifies the default command to run when the container starts
+16. ENTRYPOINT <command> - configures a container that will run as an executable
+17. ARG <name>=<default-value> - defines a variable that users can pass at build-time to the builder with a default value if not provided
+18. ONBUILD <instruction> - adds a trigger instruction to the image that will be executed when the image is used as a base for another build
+
+
+Flow to learn containerization:
+-------------------------------
+
+1. how to build an image
+2. how to run a container from an image
+3. how to do networking with containers
+4. how to manage data with volumes
+5. how to create multiple images or containers, in a single host using docker-compose
+6. how to scan images for vulnerabilities and follow best practices
+7. how to manage container using kubernetes
+
+-----------------------------------------------
+
