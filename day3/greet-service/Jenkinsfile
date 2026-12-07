@@ -9,6 +9,8 @@ pipeline {
         // Path of this project inside the ltm-proj repo (Jenkins checks out the repo root)
         APP_DIR   = 'day3/greet-service'
         NEXUS_URL = 'http://localhost:8081'
+        SONAR_URL = 'http://localhost:9000'
+        SONAR_PROJECT = 'greet-service'
 
         // Continuous deployment target (this machine).
         // 8080 = Jenkins, 8081 = Nexus, so the app runs on 9090.
@@ -42,6 +44,73 @@ pipeline {
                 always {
                     junit allowEmptyResults: true, testResults: "${APP_DIR}/target/surefire-reports/*.xml"
                 }
+            }
+        }
+
+        stage('CI: Code Analysis (SonarQube)') {
+            steps {
+                dir("${APP_DIR}") {
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        // 1. SUBMIT: send the code to SonarQube for static analysis.
+                        //    (needs compiled classes - they are in target/ from the Test stage)
+                        sh '''
+                            ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                                -Dsonar.host.url=$SONAR_URL \
+                                -Dsonar.token=$SONAR_TOKEN \
+                                -Dsonar.projectKey=$SONAR_PROJECT \
+                                -Dsonar.projectName=$SONAR_PROJECT
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('CI: Quality Gate (Go / No-Go)') {
+            steps {
+                dir("${APP_DIR}") {
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        // 2. FEEDBACK: SonarQube processes the report in the background.
+                        //    Wait for it, then read the Quality Gate verdict.
+                        // 3. DECIDE: gate OK -> GO (continue to Nexus + deploy)
+                        //            gate ERROR -> NO-GO (pipeline stops here)
+                        sh '''
+                            TASK_ID=$(grep '^ceTaskId=' target/sonar/report-task.txt | cut -d= -f2)
+                            echo "Waiting for SonarQube to process analysis task $TASK_ID ..."
+
+                            for i in $(seq 1 60); do
+                                TASK=$(curl -s -u "$SONAR_TOKEN:" "$SONAR_URL/api/ce/task?id=$TASK_ID")
+                                STATUS=$(echo "$TASK" | python3 -c 'import json,sys; print(json.load(sys.stdin)["task"]["status"])')
+                                [ "$STATUS" = "SUCCESS" ] && break
+                                if [ "$STATUS" = "FAILED" ] || [ "$STATUS" = "CANCELED" ]; then
+                                    echo "SonarQube could not process the analysis ($STATUS)"; exit 1
+                                fi
+                                sleep 5
+                            done
+                            ANALYSIS_ID=$(echo "$TASK" | python3 -c 'import json,sys; print(json.load(sys.stdin)["task"]["analysisId"])')
+
+                            curl -s -u "$SONAR_TOKEN:" "$SONAR_URL/api/qualitygates/project_status?analysisId=$ANALYSIS_ID" \
+                                | python3 -c '
+import json, sys
+status = json.load(sys.stdin)["projectStatus"]
+print("=============== SonarQube feedback ===============")
+for c in status.get("conditions", []):
+    print("  %-40s actual=%-6s limit=%s%s  -> %s" % (
+        c["metricKey"], c.get("actualValue"), {"GT": ">", "LT": "<"}.get(c["comparator"], c["comparator"]),
+        c["errorThreshold"], c["status"]))
+print("Quality Gate:", status["status"])
+print("==================================================")
+if status["status"] == "OK":
+    print("DECISION: GO - code is clean, continue to publish and deploy")
+else:
+    print("DECISION: NO-GO - fix the issues before this build can be released")
+    sys.exit(1)
+'
+                        '''
+                    }
+                }
+            }
+            post {
+                failure { echo "NO-GO: see the issues at ${SONAR_URL}/dashboard?id=${SONAR_PROJECT}" }
             }
         }
 
