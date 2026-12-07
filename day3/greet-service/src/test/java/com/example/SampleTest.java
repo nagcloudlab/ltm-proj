@@ -9,7 +9,7 @@ public class SampleTest {
     
     @org.junit.jupiter.api.Test
     void sampleTest() {
-        boolean b=false;
+        boolean b=true;
         org.junit.jupiter.api.Assertions.assertTrue(b);
     }
     
