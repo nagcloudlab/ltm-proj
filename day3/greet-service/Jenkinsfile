@@ -1,17 +1,54 @@
-
 pipeline {
     agent any
 
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    environment {
+        // Path of this project inside the ltm-proj repo (Jenkins checks out the repo root)
+        APP_DIR = 'day3/greet-service'
+    }
+
     stages {
-        stage('Build') {
+        stage('Compile') {
             steps {
-                echo 'Building...'
+                dir("${APP_DIR}") {
+                    sh './mvnw -B clean compile'
+                }
             }
         }
+
         stage('Test') {
             steps {
-                echo 'Testing...'
+                dir("${APP_DIR}") {
+                    sh './mvnw -B test'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: "${APP_DIR}/target/surefire-reports/*.xml"
+                }
             }
         }
+
+        stage('Package') {
+            steps {
+                dir("${APP_DIR}") {
+                    // tests already ran in the Test stage
+                    sh './mvnw -B package -DskipTests'
+                }
+            }
+            post {
+                success {
+                    archiveArtifacts artifacts: "${APP_DIR}/target/*.jar", fingerprint: true
+                }
+            }
+        }
+    }
+
+    post {
+        success { echo 'Build succeeded: greet-service jar packaged.' }
+        failure { echo 'Build failed - check the stage logs above.' }
     }
 }
